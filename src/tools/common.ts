@@ -10,6 +10,12 @@ import { z } from "zod";
 import axios, { AxiosError } from "axios";
 import { GATEWAY_URL } from "../env.js";
 
+const gateway = axios.create({
+  baseURL: GATEWAY_URL,
+  allowAbsoluteUrls: false,
+  timeout: 10000,
+});
+
 type RequestConfig = z.infer<typeof SendRequestSchema>["requests"][number];
 
 const setupCommonTools = (server: McpServer) => {
@@ -433,12 +439,14 @@ const setupCommonTools = (server: McpServer) => {
     async (args) => {
       const makeRequest = async (config: RequestConfig) => {
         try {
-          const response = await axios.request({
-            url: `${GATEWAY_URL}${config.path}`,
+          if (!GATEWAY_URL) {
+            throw new Error("GATEWAY_URL is required for gateway requests");
+          }
+          const response = await gateway.request({
+            url: config.path,
             method: config.method,
             data: config.data,
             headers: config.headers,
-            timeout: 10000,
           });
 
           return {

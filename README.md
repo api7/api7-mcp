@@ -42,25 +42,8 @@
 
 Ensure you have API7 Enterprise Edition properly installed and configured.
 
-### Using NPM
-
-Configure your AI client (Cursor, Claude, Copilot, etc.) with following settings:
-
-```json
-{
-  "mcpServers": {
-    "api7-mcp": {
-      "command": "npx",
-      "args": ["-y","api7-mcp"],
-      "env": {
-        "DASHBOARD_URL": "your-api7ee-dashboard-url",
-        "GATEWAY_URL":"your-api7ee-gateway-server-url",
-        "TOKEN": "your-api7ee-token"
-      }
-    }
-  }
-}
-```
+> **Version note**
+> The npm release `api7-mcp@0.0.1` lacks the TLS verification and credential isolation fixes described below. Build from source until a release includes them.
 
 ### Using Source Code
 
@@ -85,16 +68,44 @@ Configure your AI client (Cursor, Claude, Copilot, etc.) with following settings
   "mcpServers": {
     "api7-mcp": {
       "command": "node",
-      "args": ["your-project-path/dist/index.js"],
+      "args": ["/absolute/path/to/api7-mcp/dist/index.js"],
       "env": {
-        "DASHBOARD_URL": "your-api7ee-dashboard-url",
-        "GATEWAY_URL":"your-api7ee-gateway-server-url",
+        "DASHBOARD_URL": "https://dashboard.example.com",
+        "GATEWAY_URL": "https://gateway.example.com",
         "TOKEN": "your-api7ee-token"
       }
     }
   }
 }
 ```
+
+Use the final HTTPS URL for `DASHBOARD_URL`. The MCP server sends `TOKEN` as `X-API-KEY` only to the Dashboard and does not follow Dashboard redirects. The `send_request_to_gateway` tool requires `GATEWAY_URL`, uses Node.js default TLS verification for HTTPS, and accepts custom request headers, including a separate gateway API key.
+
+### Dashboard TLS
+
+By default, Node.js verifies the Dashboard certificate chain and hostname. Leave both TLS options unset for a certificate trusted by Node.js. After changing the `env` settings, restart the MCP server.
+
+**Private CA or self-signed certificate**
+
+Add the following entry to the MCP server's `env` object. Use an absolute path on the machine running the MCP server (typically the AI client machine).
+
+```json
+{ "DASHBOARD_CA_FILE": "/absolute/path/to/dashboard-ca.pem" }
+```
+
+The PEM file should contain the issuing CA certificate or the self-signed Dashboard certificate. Use only public certificates. This file replaces the default trust roots for Dashboard requests. The certificate must still match the hostname or IP address in `DASHBOARD_URL`.
+
+**Temporary local testing only**
+
+A Dashboard without a configured certificate may generate a new self-signed certificate at startup. Trusting that certificate alone cannot fix a hostname mismatch. For production, configure a stable certificate whose subject alternative names include the Dashboard hostname or IP address.
+
+For a temporary test in an isolated environment, remove `DASHBOARD_CA_FILE` and add this entry to `env`:
+
+```json
+{ "DASHBOARD_TLS_SKIP_VERIFY": "true" }
+```
+
+Only the exact lowercase string `"true"` disables Dashboard certificate and hostname verification. This can expose your Dashboard token to an attacker impersonating the server. Remove the setting after testing. Setting it to `"true"` together with `DASHBOARD_CA_FILE` prevents startup. Neither setting affects gateway requests.
 
 ## Conversation Examples
 

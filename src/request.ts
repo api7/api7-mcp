@@ -1,11 +1,13 @@
 import axios, { AxiosRequestConfig } from "axios";
+import { readFileSync } from "node:fs";
 import https from "https";
 import _ from "lodash";
-import { DASHBOARD_URL, TOKEN } from "./env.js";
-
-const httpsAgent = new https.Agent({
-  rejectUnauthorized: false,
-});
+import {
+  DASHBOARD_CA_FILE,
+  DASHBOARD_TLS_SKIP_VERIFY,
+  DASHBOARD_URL,
+  TOKEN,
+} from "./env.js";
 import { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 
 type RequestParams = AxiosRequestConfig<object> & {
@@ -17,10 +19,23 @@ type RequestParams = AxiosRequestConfig<object> & {
     handler?: (data: any) => any;
   };
 };
-axios.defaults.baseURL = DASHBOARD_URL;
-axios.defaults.headers.common["X-API-KEY"] = TOKEN;
-axios.defaults.headers.common["Content-Type"] = "application/json";
-axios.defaults.httpsAgent = httpsAgent;
+
+if (DASHBOARD_CA_FILE && DASHBOARD_TLS_SKIP_VERIFY) {
+  throw new Error(
+    "DASHBOARD_CA_FILE and DASHBOARD_TLS_SKIP_VERIFY=true are mutually exclusive"
+  );
+}
+
+const dashboard = axios.create({
+  baseURL: DASHBOARD_URL,
+  allowAbsoluteUrls: false,
+  maxRedirects: 0,
+  headers: { "X-API-KEY": TOKEN, "Content-Type": "application/json" },
+  httpsAgent: new https.Agent({
+    ca: DASHBOARD_CA_FILE ? readFileSync(DASHBOARD_CA_FILE) : undefined,
+    rejectUnauthorized: !DASHBOARD_TLS_SKIP_VERIFY,
+  }),
+});
 
 async function makeAPIRequest({
   url,
@@ -31,7 +46,7 @@ async function makeAPIRequest({
   raw = false,
 }: RequestParams) {
   try {
-    const response = await axios({
+    const response = await dashboard.request({
       method,
       url,
       data,
