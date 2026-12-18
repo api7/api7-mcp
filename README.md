@@ -38,30 +38,27 @@
 
 ## Configuration in AI Client
 
-### Prerequisite
+### Prerequisites
 
-Ensure you have API7 Enterprise Edition properly installed and configured.
+You need a running API7 Enterprise instance and a Dashboard token. Install Node.js and `pnpm` on the machine that runs your AI client.
 
-> **Version note**
-> The npm release `api7-mcp@0.0.1` lacks the TLS verification and credential isolation fixes described below. Build from source until a release includes them.
+> **Security notice**
+> If you use the npm package `api7-mcp@0.0.1`, switch to the source build below. That package skips TLS certificate verification and sends the Dashboard token with gateway test requests.
 
-### Using Source Code
+### Build from source
 
-Clone the repository:
+Clone the repository, install the dependencies, and build the server.
 
 ```bash
 git clone https://github.com/api7/api7-mcp.git
 cd api7-mcp
-```
-
-Install dependencies and build the project:
-
-```bash
 pnpm install
 pnpm build
 ```
 
-Configure your AI client (Cursor, Claude, Copilot, etc.) with following settings:
+### Configure your AI client
+
+Replace the example path with the absolute path to the built `dist/index.js` file.
 
 ```json
 {
