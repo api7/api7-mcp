@@ -12,6 +12,7 @@ import { GATEWAY_URL } from "../env.js";
 
 const gateway = axios.create({
   baseURL: GATEWAY_URL,
+  headers: { "Content-Type": "application/json" },
   allowAbsoluteUrls: false,
   timeout: 10000,
 });

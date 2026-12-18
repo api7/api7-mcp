@@ -128,3 +128,18 @@ test("a request path cannot replace a missing Gateway URL", async (t) => {
   const [result] = await client.gateway({ method: "GET", path: url });
   assert.match(result.data.error, /GATEWAY_URL/);
 });
+
+test("Gateway defaults to JSON and respects a caller's content type", async (t) => {
+  const server = http.createServer(async (req, res) => {
+    let body = "";
+    for await (const chunk of req) body += chunk;
+    res.end(JSON.stringify({ type: req.headers["content-type"], body }));
+  });
+  const client = await connect(t, { GATEWAY_URL: "http://" + await listen(t, server) });
+  const request = { method: "POST", path: "/", data: '{"name":"test"}' };
+  const [json, custom] = await client.gateway(request, {
+    ...request, headers: { "content-type": "text/plain" },
+  });
+  assert.deepEqual(json.data, { type: "application/json", body: request.data });
+  assert.deepEqual(custom.data, { type: "text/plain", body: request.data });
+});
